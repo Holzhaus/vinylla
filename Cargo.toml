@@ -13,6 +13,7 @@ categories = [
     "multimedia::audio",
 ]
 documentation = "https://docs.rs/vinylla/"
+exclude = [".*", "/release-plz.toml", "/renovate.json"]
 
 [dependencies]
 
