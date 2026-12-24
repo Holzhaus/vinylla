@@ -1,3 +1,11 @@
+// Copyright (c) 2026 Jan Holthuis <holthuis.jan@gmail.com> et al.
+//
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at
+// http://mozilla.org/MPL/2.0/.
+//
+// SPDX-License-Identifier: MPL-2.0
+
 //! The [`Bitstream` struct](Bitstream) processes bits and maps them to positions.
 
 use crate::{bits, lfsr::FibonacciLfsr};
@@ -81,6 +89,15 @@ impl Bitstream {
     /// Returns `true` if the position is considered valid.
     pub fn is_valid(&self) -> bool {
         self.valid_bits >= self.size
+    }
+
+    /// Returns the current state of the bitstream
+    pub fn state(&self) -> u32 {
+        self.bitstream
+    }
+
+    pub fn set_state(&mut self, state: u32) {
+        self.bitstream = state;
     }
 
     /// Retrieve the Position from the current bitstream.

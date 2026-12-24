@@ -1,9 +1,18 @@
+// Copyright (c) 2026 Jan Holthuis <holthuis.jan@gmail.com> et al.
+//
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at
+// http://mozilla.org/MPL/2.0/.
+//
+// SPDX-License-Identifier: MPL-2.0
+
 #[derive(Debug)]
 pub struct Visualizer {
     size: usize,
     half_size: usize,
     samples_drawn: usize,
     decay_interval: usize,
+    #[expect(dead_code)]
     decay_factor: f32,
 }
 
@@ -34,6 +43,15 @@ impl Visualizer {
             .for_each(|x| *x = (f32::from(*x) * Self::DECAY_FACTOR) as u8);
     }
 
+    fn normalize_sample_to_size(&self, sample: i16) -> usize {
+        let sample = f32::from(sample) / -(i16::MIN as f32);
+        ((self.half_size as i16) - (sample * ((self.half_size - 1) as f32)) as i16) as usize
+    }
+
+    const fn coordinate_to_index(&self, x: usize, y: usize) -> usize {
+        x * self.size + y
+    }
+
     pub fn draw_sample(&mut self, buffer: &mut [u8], size: usize, left: i16, right: i16) {
         assert_eq!(buffer.len(), size * size);
 
@@ -44,18 +62,41 @@ impl Visualizer {
             self.samples_drawn += 1;
         }
 
-        // Normalize to range [-1.0, 1.0]
-        let x = f32::from(left) / (i16::MAX as f32);
-        let y = f32::from(right) / (i16::MAX as f32);
-
-        // Calculate coordinate in range [0, size]
-        let x = ((self.half_size as i16) - (x * (self.half_size as f32)) as i16) as usize;
-        let y = ((self.half_size as i16) - (y * (self.half_size as f32)) as i16) as usize;
+        // Calculate coordinate in range [0, size - 1]
+        let x = self.normalize_sample_to_size(left);
+        let y = self.normalize_sample_to_size(right);
 
         // Draw pixel
-        if x != self.half_size && y != self.half_size {
-            let index = x * size + y;
-            buffer[index] = u8::MAX;
+        let index = self.coordinate_to_index(x, y);
+        buffer[index] = u8::MAX;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Visualizer;
+
+    #[test]
+    fn test_normalize() {
+        const SIZE: usize = 400;
+        let visualizer = Visualizer::new(SIZE);
+
+        for sample in i16::MIN..=i16::MAX {
+            let coord = visualizer.normalize_sample_to_size(sample);
+            assert!(coord < SIZE);
+        }
+    }
+
+    #[test]
+    fn test_coordinate() {
+        const SIZE: usize = 400;
+        let visualizer = Visualizer::new(SIZE);
+
+        for x in 0..SIZE - 1 {
+            for y in 0..SIZE - 1 {
+                let index = visualizer.coordinate_to_index(x, y);
+                assert!(index < SIZE * SIZE);
+            }
         }
     }
 }

@@ -1,11 +1,11 @@
 [package]
 name = "vinylla"
-version = "0.0.0"
+version = "0.0.1"
 authors = ["Jan Holthuis <jan.holthuis@ruhr-uni-bochum.de>"]
 edition = "2018"
 repository = "https://github.com/Holzhaus/vinylla.git"
 homepage = "https://github.com/Holzhaus/vinylla.git"
-license = "LGPL-3.0+"
+license = "MPL-2.0"
 readme = "README.md"
 description = "Rust library for working with timecode vinyl/CD audio for DVS systems."
 keywords = ["vinyl", "control", "timecode", "dvs", "scratch"]
@@ -13,9 +13,10 @@ categories = [
     "multimedia::audio",
 ]
 documentation = "https://docs.rs/vinylla/"
+exclude = [".*", "/release-plz.toml", "/renovate.json"]
 
 [dependencies]
 
 [dev-dependencies]
-hound = "3.4"
-sdl2 = "0.34"
+hound = "=3.5.1"
+sdl2 = "=0.39.0"
