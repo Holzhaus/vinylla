@@ -17,6 +17,7 @@ mod bitstream;
 mod format;
 mod generator;
 mod lfsr;
+mod lookup;
 mod pitch;
 mod timecode;
 mod util;
