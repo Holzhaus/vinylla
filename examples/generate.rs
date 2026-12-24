@@ -21,7 +21,7 @@
 
 use hound::{SampleFormat, WavSpec, WavWriter};
 use std::env;
-use vinylla::{TimecodeAudioGenerator, SERATO_CONTROL_CD_1_0_0};
+use vinylla::{SERATO_CONTROL_CD_1_0_0, TimecodeAudioGenerator};
 
 const SAMPLE_RATE_HZ: f64 = 44100.0;
 

@@ -58,11 +58,11 @@ impl Bitstream {
         self.bitstream = bits::insert_msb(self.size, self.bitstream, bit);
         if let Some(prev_position) = prev_position {
             let next_position = self.position();
-            if let Some(next_position) = next_position {
-                if prev_position + 1 != next_position {
-                    // Discard all previously processed bits
-                    self.valid_bits = 0
-                }
+            if let Some(next_position) = next_position
+                && prev_position + 1 != next_position
+            {
+                // Discard all previously processed bits
+                self.valid_bits = 0
             }
         }
         self.valid_bits += 1;
@@ -77,11 +77,11 @@ impl Bitstream {
         self.bitstream = bits::insert_lsb(self.size, self.bitstream, bit);
         if let Some(prev_position) = prev_position {
             let next_position = self.position();
-            if let Some(next_position) = next_position {
-                if prev_position != next_position + 1 {
-                    // Discard all previously processed bits
-                    self.valid_bits = 0;
-                }
+            if let Some(next_position) = next_position
+                && prev_position != next_position + 1
+            {
+                // Discard all previously processed bits
+                self.valid_bits = 0;
             }
         }
         self.valid_bits += 1;
