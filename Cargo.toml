@@ -19,4 +19,4 @@ exclude = [".*", "/release-plz.toml", "/renovate.json"]
 
 [dev-dependencies]
 hound = "=3.5.1"
-sdl2 = "=0.38.0"
+sdl2 = "=0.39.0"
