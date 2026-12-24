@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0](https://github.com/Holzhaus/vinylla/compare/v0.0.1...v0.1.0) - 2026-12-24
+
+### Dependencies
+
+- *(deps)* update rust crate sdl2 to v0.39.0
+
+### Features
+
+- Support no_std environments
+
+### Performance
+
+- *(bitstream)* Reduce size of lookup table from 19 MB to 8 KB
+
 ## [0.0.1](https://github.com/Holzhaus/vinylla/releases/tag/v0.0.1) - 2026-12-24
 
 Initial release.
