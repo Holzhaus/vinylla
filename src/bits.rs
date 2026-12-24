@@ -1,3 +1,11 @@
+// Copyright (c) 2026 Jan Holthuis <holthuis.jan@gmail.com> et al.
+//
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at
+// http://mozilla.org/MPL/2.0/.
+//
+// SPDX-License-Identifier: MPL-2.0
+
 //! Low level bitwise operations
 
 /// Return 2^size - 1 that can be used as a bitmask
@@ -22,6 +30,7 @@ pub const fn insert_lsb(size: usize, data: u32, bit: u32) -> u32 {
 }
 
 /// Shift all bits in `size`-bit integer `data` to the left and use the old MSB as new LSB.
+#[allow(dead_code)]
 pub const fn rotate_left(size: usize, data: u32) -> u32 {
     let msb = data >> (size - 1);
     insert_lsb(size, data, msb)

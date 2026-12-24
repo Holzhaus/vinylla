@@ -1,3 +1,11 @@
+// Copyright (c) 2026 Jan Holthuis <holthuis.jan@gmail.com> et al.
+//
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at
+// http://mozilla.org/MPL/2.0/.
+//
+// SPDX-License-Identifier: MPL-2.0
+
 //! Timecode takes a stream of stereo PCM audio from a timecode vinyl record or CD and decodes
 //! the playback direction, speed, and position.
 //!
@@ -83,10 +91,12 @@
 //! The binary [bitstream](crate::bitstream) is the output of an [LFSR](crate::lfsr), allowing
 //! a short sequence of bits anywhere in the bitstream to identify a unique position without
 //! a need for word boundaries.
+
 use crate::{
     bitstream::Bitstream, format::TimecodeFormat, pitch::PitchDetector,
     util::ExponentialWeightedMovingAverage,
 };
+use std::cmp;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WaveCycleStatus {
@@ -104,44 +114,36 @@ pub enum TimecodeDirection {
 pub struct TimecodeChannel {
     ewma: ExponentialWeightedMovingAverage,
     wave_cycle_status: WaveCycleStatus,
-    samples_since_zero_crossing: usize,
     peak_threshold: i32,
 }
 
-const SAMPLE_RATE_HZ: f64 = 44100.0;
-const TIMECODE_FREQUENCY_HZ: f64 = 1000.0;
-const TIME_CONSTANT: f64 = 0.001;
+const TIME_CONSTANT: f64 = 0.0001;
 
 const fn sample_to_i32(sample: i16) -> i32 {
     (sample as i32) << 16
 }
 
 impl TimecodeChannel {
-    const ZERO_CROSSING_THRESHOLD: i32 = sample_to_i32(128);
-    const INITIAL_PEAK_THRESHOLD: i32 = i32::MAX;
+    const INITIAL_PEAK_THRESHOLD: i32 = 0;
 
-    pub fn new() -> Self {
-        let ewma = ExponentialWeightedMovingAverage::new(TIME_CONSTANT, SAMPLE_RATE_HZ);
+    pub fn new(sample_rate_hz: f64) -> Self {
+        let ewma = ExponentialWeightedMovingAverage::new(TIME_CONSTANT, sample_rate_hz);
 
         let wave_cycle_status = WaveCycleStatus::Positive;
-        let samples_since_zero_crossing = 0;
         let peak_threshold = Self::INITIAL_PEAK_THRESHOLD;
 
         TimecodeChannel {
             ewma,
             wave_cycle_status,
-            samples_since_zero_crossing,
             peak_threshold,
         }
     }
 
     /// Returns true if the wave has crossed zero.
     pub fn has_crossed_zero(&self, sample: i32) -> bool {
-        let adjusted_zero_crossing_threshold =
-            self.ewma.last_output + Self::ZERO_CROSSING_THRESHOLD;
         match self.wave_cycle_status {
-            WaveCycleStatus::Negative => sample > adjusted_zero_crossing_threshold,
-            WaveCycleStatus::Positive => sample < adjusted_zero_crossing_threshold,
+            WaveCycleStatus::Negative => sample > self.ewma.last_output,
+            WaveCycleStatus::Positive => sample < self.ewma.last_output,
         }
     }
 
@@ -153,9 +155,6 @@ impl TimecodeChannel {
                 WaveCycleStatus::Negative => WaveCycleStatus::Positive,
                 WaveCycleStatus::Positive => WaveCycleStatus::Negative,
             };
-            self.samples_since_zero_crossing = 0;
-        } else {
-            self.samples_since_zero_crossing += 1;
         }
 
         self.ewma.process(sample);
@@ -165,14 +164,10 @@ impl TimecodeChannel {
 
     /// Reads a bit from the sample and adjust the threshold.
     pub fn bit_from_sample(&mut self, sample: i32) -> bool {
-        let delta = self.ewma.difference_to(sample).abs() - self.peak_threshold;
-        let bit = delta > 0;
-
-        // TODO: The peak threshold is more or less determined by trial and error. This needs to be
-        // improved by somebody with more DSP knowledge.
-        self.peak_threshold += delta >> 6;
-
-        bit
+        let sample = self.ewma.difference_to(sample).abs();
+        self.peak_threshold = cmp::max(sample, self.peak_threshold);
+        let threshold = (f64::from(self.peak_threshold) * 0.9).trunc() as i32;
+        sample > threshold
     }
 }
 
@@ -186,14 +181,19 @@ pub struct Timecode {
 }
 
 impl Timecode {
-    pub fn new(format: &TimecodeFormat) -> Self {
-        let TimecodeFormat { size, seed, taps } = format;
+    pub fn new(format: &TimecodeFormat, sample_rate_hz: f64) -> Self {
+        let TimecodeFormat {
+            size,
+            seed,
+            taps,
+            signal_frequency_hz,
+        } = format;
 
         let bitstream = Bitstream::new(*size, *seed, *taps);
-        let primary_channel = TimecodeChannel::new();
-        let secondary_channel = TimecodeChannel::new();
+        let primary_channel = TimecodeChannel::new(sample_rate_hz);
+        let secondary_channel = TimecodeChannel::new(sample_rate_hz);
 
-        let pitch = PitchDetector::new(SAMPLE_RATE_HZ, TIMECODE_FREQUENCY_HZ);
+        let pitch = PitchDetector::new(sample_rate_hz, *signal_frequency_hz);
 
         Self {
             bitstream,
@@ -202,6 +202,14 @@ impl Timecode {
             direction: TimecodeDirection::Forwards,
             pitch,
         }
+    }
+    /// Returns the current state of the bitstream
+    pub fn state(&self) -> u32 {
+        self.bitstream.state()
+    }
+
+    pub fn set_state(&mut self, state: u32) {
+        self.bitstream.set_state(state);
     }
 
     pub fn process_channels(
@@ -235,12 +243,11 @@ impl Timecode {
 
         // detect playback speed
         if primary_crossed_zero || secondary_crossed_zero {
-            let pitch = self.pitch.update_after_zero_crossing(
+            self.pitch.update_after_zero_crossing(
                 primary_sample,
                 secondary_sample,
                 primary_crossed_zero,
             );
-            dbg!(pitch);
         } else {
             self.pitch.update(primary_sample, secondary_sample);
         }

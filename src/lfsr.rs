@@ -1,3 +1,11 @@
+// Copyright (c) 2026 Jan Holthuis <holthuis.jan@gmail.com> et al.
+//
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at
+// http://mozilla.org/MPL/2.0/.
+//
+// SPDX-License-Identifier: MPL-2.0
+
 //! Implementation of a Fibonacci Linear Feedback Shift Register (LFSR).
 //!
 //! An n-bit LFSR generates a bitstream from an n-bit state. For each cycle, the bits at certain
@@ -162,6 +170,7 @@
 use super::bits;
 
 /// Fibonacci Linear Feedback Shift Register (LFSR)
+#[derive(Debug, Clone, PartialEq)]
 pub struct FibonacciLfsr {
     pub size: usize,
     pub state: u32,
@@ -193,6 +202,12 @@ impl FibonacciLfsr {
         self.state = self.previous_state();
         self.state
     }
+
+    ///// Returns the maximum period length for the register size
+    //pub fn max_period(size: usize) -> usize {
+    //    assert!(size < (u32::MAX as usize));
+    //    2_usize.pow(size as u32) - 1
+    //}
 }
 
 #[cfg(test)]

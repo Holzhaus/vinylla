@@ -1,3 +1,11 @@
+// Copyright (c) 2026 Jan Holthuis <holthuis.jan@gmail.com> et al.
+//
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at
+// http://mozilla.org/MPL/2.0/.
+//
+// SPDX-License-Identifier: MPL-2.0
+
 #[derive(Debug, Clone, Copy)]
 pub struct PitchDetector {
     samples_per_quarter_cycle: f64,
@@ -9,7 +17,6 @@ pub struct PitchDetector {
 impl PitchDetector {
     pub fn new(sample_rate_hz: f64, timecode_frequency_hz: f64) -> Self {
         let samples_per_quarter_cycle = sample_rate_hz / timecode_frequency_hz / 4.0;
-        dbg!(samples_per_quarter_cycle);
 
         PitchDetector {
             samples_per_quarter_cycle,

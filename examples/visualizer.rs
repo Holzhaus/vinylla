@@ -1,3 +1,11 @@
+// Copyright (c) 2026 Jan Holthuis <jan.holthuis@rub.de>
+//
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
+// of the MPL was not distributed with this file, You can obtain one at
+// http://mozilla.org/MPL/2.0/.
+//
+// SPDX-License-Identifier: MPL-2.0
+
 //! Reads a Serato Control CD 1.0.0 WAV file and show the "donut" visualizer.
 //!
 //! The WAV file can be downloaded from:
@@ -29,7 +37,7 @@ fn main() {
     println!("File: {}", path);
     let mut reader = WavReader::open(&path).unwrap();
     let mut samples = reader.samples::<i16>().map(|x| x.unwrap());
-    let mut timecode = Timecode::new(&SERATO_CONTROL_CD_1_0_0);
+    let mut timecode = Timecode::new(&SERATO_CONTROL_CD_1_0_0, 44100.0);
 
     // Set up SDL window and Texture that we can draw on
     let sdl_context = sdl2::init().unwrap();
