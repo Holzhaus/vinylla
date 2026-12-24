@@ -6,8 +6,11 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
+// Only the tests need the standard library.
+#![cfg_attr(not(test), no_std)]
 // FIXME: Enable missing_docs
 //#![deny(missing_docs)]
+#![warn(clippy::std_instead_of_core)]
 #![warn(missing_debug_implementations)]
 #![warn(rustdoc::broken_intra_doc_links)]
 #![cfg_attr(test, deny(warnings))]

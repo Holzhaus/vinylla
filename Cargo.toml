@@ -11,6 +11,7 @@ description = "Rust library for working with timecode vinyl/CD audio for DVS sys
 keywords = ["vinyl", "control", "timecode", "dvs", "scratch"]
 categories = [
     "multimedia::audio",
+    "no-std::no-alloc",
 ]
 documentation = "https://docs.rs/vinylla/"
 exclude = [".*", "/release-plz.toml", "/renovate.json"]

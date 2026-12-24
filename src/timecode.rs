@@ -96,7 +96,7 @@ use crate::{
     bitstream::Bitstream, format::TimecodeFormat, pitch::PitchDetector,
     util::ExponentialWeightedMovingAverage,
 };
-use std::cmp;
+use core::cmp;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WaveCycleStatus {
@@ -166,7 +166,7 @@ impl TimecodeChannel {
     pub fn bit_from_sample(&mut self, sample: i32) -> bool {
         let sample = self.ewma.difference_to(sample).abs();
         self.peak_threshold = cmp::max(sample, self.peak_threshold);
-        let threshold = (f64::from(self.peak_threshold) * 0.9).trunc() as i32;
+        let threshold = (f64::from(self.peak_threshold) * 0.9) as i32;
         sample > threshold
     }
 }
