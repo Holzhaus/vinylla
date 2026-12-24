@@ -58,12 +58,12 @@
 <a href=#58 id=58 data-nosnippet>58</a>        <span class="self">self</span>.bitstream = bits::insert_msb(<span class="self">self</span>.size, <span class="self">self</span>.bitstream, bit);
 <a href=#59 id=59 data-nosnippet>59</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(prev_position) = prev_position {
 <a href=#60 id=60 data-nosnippet>60</a>            <span class="kw">let </span>next_position = <span class="self">self</span>.position();
-<a href=#61 id=61 data-nosnippet>61</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(next_position) = next_position {
-<a href=#62 id=62 data-nosnippet>62</a>                <span class="kw">if </span>prev_position + <span class="number">1 </span>!= next_position {
-<a href=#63 id=63 data-nosnippet>63</a>                    <span class="comment">// Discard all previously processed bits
-<a href=#64 id=64 data-nosnippet>64</a>                    </span><span class="self">self</span>.valid_bits = <span class="number">0
-<a href=#65 id=65 data-nosnippet>65</a>                </span>}
-<a href=#66 id=66 data-nosnippet>66</a>            }
+<a href=#61 id=61 data-nosnippet>61</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(next_position) = next_position
+<a href=#62 id=62 data-nosnippet>62</a>                &amp;&amp; prev_position + <span class="number">1 </span>!= next_position
+<a href=#63 id=63 data-nosnippet>63</a>            {
+<a href=#64 id=64 data-nosnippet>64</a>                <span class="comment">// Discard all previously processed bits
+<a href=#65 id=65 data-nosnippet>65</a>                </span><span class="self">self</span>.valid_bits = <span class="number">0
+<a href=#66 id=66 data-nosnippet>66</a>            </span>}
 <a href=#67 id=67 data-nosnippet>67</a>        }
 <a href=#68 id=68 data-nosnippet>68</a>        <span class="self">self</span>.valid_bits += <span class="number">1</span>;
 <a href=#69 id=69 data-nosnippet>69</a>    }
@@ -77,11 +77,11 @@
 <a href=#77 id=77 data-nosnippet>77</a>        <span class="self">self</span>.bitstream = bits::insert_lsb(<span class="self">self</span>.size, <span class="self">self</span>.bitstream, bit);
 <a href=#78 id=78 data-nosnippet>78</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(prev_position) = prev_position {
 <a href=#79 id=79 data-nosnippet>79</a>            <span class="kw">let </span>next_position = <span class="self">self</span>.position();
-<a href=#80 id=80 data-nosnippet>80</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(next_position) = next_position {
-<a href=#81 id=81 data-nosnippet>81</a>                <span class="kw">if </span>prev_position != next_position + <span class="number">1 </span>{
-<a href=#82 id=82 data-nosnippet>82</a>                    <span class="comment">// Discard all previously processed bits
-<a href=#83 id=83 data-nosnippet>83</a>                    </span><span class="self">self</span>.valid_bits = <span class="number">0</span>;
-<a href=#84 id=84 data-nosnippet>84</a>                }
+<a href=#80 id=80 data-nosnippet>80</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(next_position) = next_position
+<a href=#81 id=81 data-nosnippet>81</a>                &amp;&amp; prev_position != next_position + <span class="number">1
+<a href=#82 id=82 data-nosnippet>82</a>            </span>{
+<a href=#83 id=83 data-nosnippet>83</a>                <span class="comment">// Discard all previously processed bits
+<a href=#84 id=84 data-nosnippet>84</a>                </span><span class="self">self</span>.valid_bits = <span class="number">0</span>;
 <a href=#85 id=85 data-nosnippet>85</a>            }
 <a href=#86 id=86 data-nosnippet>86</a>        }
 <a href=#87 id=87 data-nosnippet>87</a>        <span class="self">self</span>.valid_bits += <span class="number">1</span>;
