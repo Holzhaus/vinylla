@@ -9,42 +9,36 @@
 //! The [`Bitstream` struct](Bitstream) processes bits and maps them to positions within the
 //! periodic output stream of a [LFSR](crate::lfsr).
 
-use crate::{bits, lfsr::FibonacciLfsr};
-use std::collections::HashMap;
+use crate::{bits, lfsr::FibonacciLfsr, lookup::PositionLookup};
 
 /// Maps a bitstream to a position in the underlying lookup table.
 ///
-/// The [`Bitstream` struct](Bitstream) uses an n-bit LFSR to populate a lookup table (LUT), which
-/// can then be used to retrieve a position for some n-bit sequence.
+/// The [`Bitstream` struct](Bitstream) uses an n-bit LFSR to populate a [lookup table
+/// (LUT)](PositionLookup), which can then be used to retrieve a position for some n-bit sequence.
+/// The lookup table is only needed if the position does not follow from the previous one.
 #[derive(Debug)]
 pub struct Bitstream {
-    lookup_table: HashMap<u32, u32>,
-    size: usize,
-    bitstream: u32,
+    lookup: PositionLookup,
+    /// The LFSR that generates the timecode. Its state are the most recently processed bits.
+    lfsr: FibonacciLfsr,
+    /// Position of the current state, or `None` if the bitstream is considered invalid.
+    position: Option<u32>,
     valid_bits: usize,
 }
 
 impl Bitstream {
-    /// Create a timecode bitstream using a LFSR with length `capacity`.
+    /// Create a timecode bitstream using a maximum length LFSR with `size` bits.
     pub fn new(size: usize, seed: u32, taps: u32) -> Self {
-        // Precompute lookup table
-        let capacity = 2u32.pow(size as u32) - 1;
-        let mut lfsr = FibonacciLfsr {
+        let lfsr = FibonacciLfsr {
             size,
             state: seed,
             taps,
         };
-        let mut lookup_table = HashMap::with_capacity(capacity as usize);
-        for i in 0..capacity {
-            debug_assert!(!lookup_table.contains_key(&lfsr.state));
-            lookup_table.insert(lfsr.state, i);
-            lfsr.advance();
-        }
 
         Self {
-            lookup_table,
-            size,
-            bitstream: seed,
+            lookup: PositionLookup::new(lfsr.clone()),
+            lfsr,
+            position: Some(0),
             valid_bits: size,
         }
     }
@@ -54,18 +48,12 @@ impl Bitstream {
     /// If the positions before and after inserting the bit are not consecutive, the bitstream
     /// is marked as invalid. Processing more bits will let the bitstream become valid again.
     pub fn process_bit(&mut self, bit: u32) {
-        let prev_position = self.position();
-        self.bitstream = bits::insert_msb(self.size, self.bitstream, bit);
-        if let Some(prev_position) = prev_position {
-            let next_position = self.position();
-            if let Some(next_position) = next_position
-                && prev_position + 1 != next_position
-            {
-                // Discard all previously processed bits
-                self.valid_bits = 0
-            }
-        }
-        self.valid_bits += 1;
+        let state = bits::insert_msb(self.lfsr.size, self.lfsr.state, bit);
+        let next_position = self
+            .position
+            .map(|position| position + 1)
+            .filter(|&position| position < self.lookup.period() && state == self.lfsr.next_state());
+        self.update(state, next_position);
     }
 
     /// Process a single bit in backwards direction.
@@ -73,51 +61,179 @@ impl Bitstream {
     /// If the positions before and after inserting the bit are not consecutive, the bitstream
     /// is marked as invalid. Processing more bits will let the bitstream become valid again.
     pub fn process_bit_backward(&mut self, bit: u32) {
-        let prev_position = self.position();
-        self.bitstream = bits::insert_lsb(self.size, self.bitstream, bit);
-        if let Some(prev_position) = prev_position {
-            let next_position = self.position();
-            if let Some(next_position) = next_position
-                && prev_position != next_position + 1
-            {
-                // Discard all previously processed bits
-                self.valid_bits = 0;
-            }
+        let state = bits::insert_lsb(self.lfsr.size, self.lfsr.state, bit);
+        let next_position = self
+            .position
+            .and_then(|position| position.checked_sub(1))
+            .filter(|_| state == self.lfsr.previous_state());
+        self.update(state, next_position);
+    }
+
+    /// Set the state after processing a bit.
+    ///
+    /// The `next_position` is the position of that state if it directly follows the previous one.
+    fn update(&mut self, state: u32, next_position: Option<u32>) {
+        // The state 0 has no position, so it can't be told if it is consecutive.
+        if self.position.is_some() && next_position.is_none() && state != 0 {
+            // Discard all previously processed bits
+            self.valid_bits = 0;
         }
         self.valid_bits += 1;
+        self.lfsr.state = state;
+        // Looking up the position is slow, so only do that if it isn't known already.
+        self.position = next_position.or_else(|| self.lookup_position());
+    }
+
+    /// Look up the position of the current state if the bitstream is valid.
+    fn lookup_position(&self) -> Option<u32> {
+        self.is_valid()
+            .then(|| self.lookup.position(self.lfsr.state))
+            .flatten()
     }
 
     /// Returns `true` if the position is considered valid.
     pub fn is_valid(&self) -> bool {
-        self.valid_bits >= self.size
+        self.valid_bits >= self.lfsr.size
     }
 
     /// Returns the current state of the bitstream
     pub fn state(&self) -> u32 {
-        self.bitstream
+        self.lfsr.state
     }
 
     pub fn set_state(&mut self, state: u32) {
-        self.bitstream = state;
+        self.lfsr.state = state;
+        self.position = self.lookup_position();
     }
 
     /// Retrieve the Position from the current bitstream.
     ///
     /// Returns None if the bitstream is considered invalid.
     pub fn position(&self) -> Option<u32> {
-        if !self.is_valid() {
-            return None;
-        }
-
-        self.lookup_table
-            .get(&self.bitstream)
-            .map(ToOwned::to_owned)
+        self.position
     }
 }
 
 #[cfg(test)]
 mod test {
     use super::Bitstream;
+    use crate::{SERATO_CONTROL_CD_1_0_0, bits, lfsr::FibonacciLfsr};
+    use std::collections::HashMap;
+
+    /// Straightforward implementation that stores the positions of all states.
+    struct ReferenceBitstream {
+        positions: HashMap<u32, u32>,
+        size: usize,
+        state: u32,
+        valid_bits: usize,
+    }
+
+    impl ReferenceBitstream {
+        fn new(size: usize, seed: u32, taps: u32) -> Self {
+            let mut lfsr = FibonacciLfsr {
+                size,
+                state: seed,
+                taps,
+            };
+            let mut positions = HashMap::new();
+            for position in 0..bits::mask(size) {
+                assert_eq!(positions.insert(lfsr.state, position), None);
+                lfsr.advance();
+            }
+            Self {
+                positions,
+                size,
+                state: seed,
+                valid_bits: size,
+            }
+        }
+
+        fn position(&self) -> Option<u32> {
+            (self.valid_bits >= self.size)
+                .then(|| self.positions.get(&self.state).copied())
+                .flatten()
+        }
+
+        fn process(&mut self, bit: u32, backward: bool) {
+            let previous = self.position();
+            self.state = if backward {
+                bits::insert_lsb(self.size, self.state, bit)
+            } else {
+                bits::insert_msb(self.size, self.state, bit)
+            };
+            if let (Some(previous), Some(next)) = (previous, self.position()) {
+                let is_consecutive = if backward {
+                    previous == next + 1
+                } else {
+                    previous + 1 == next
+                };
+                if !is_consecutive {
+                    self.valid_bits = 0;
+                }
+            }
+            self.valid_bits += 1;
+        }
+    }
+
+    /// Process pseudo-random bits and check that the result is the same as for the reference.
+    fn test_against_reference(size: usize, seed: u32, taps: u32, num_bits: usize) {
+        let mut bitstream = Bitstream::new(size, seed, taps);
+        let mut reference = ReferenceBitstream::new(size, seed, taps);
+        let mut random = 0x2545_F491u32;
+        let mut backward = false;
+        for _ in 0..num_bits {
+            // Xorshift
+            random ^= random << 13;
+            random ^= random >> 17;
+            random ^= random << 5;
+
+            // Sometimes change the direction, jump to another state or misread a bit
+            if random.is_multiple_of(101) {
+                backward = !backward;
+            }
+            if random.is_multiple_of(499) {
+                let state = (random >> 8) & bits::mask(size);
+                bitstream.set_state(state);
+                reference.state = state;
+            }
+            let lfsr = FibonacciLfsr {
+                size,
+                state: reference.state,
+                taps,
+            };
+            let expected_bit = if backward {
+                lfsr.previous_state() & 1
+            } else {
+                lfsr.next_state() >> (size - 1)
+            };
+            let bit = expected_bit ^ u32::from(random.is_multiple_of(97));
+
+            if backward {
+                bitstream.process_bit_backward(bit);
+            } else {
+                bitstream.process_bit(bit);
+            }
+            reference.process(bit, backward);
+
+            assert_eq!(bitstream.state(), reference.state);
+            assert_eq!(bitstream.valid_bits, reference.valid_bits);
+            assert_eq!(bitstream.position(), reference.position());
+        }
+    }
+
+    #[test]
+    fn test_against_reference_small() {
+        // The sequences are short, so this also covers both of their ends and the state 0
+        test_against_reference(5, 0b00001, 0b00101, 200_000);
+        test_against_reference(8, 0b00000001, 0b00011101, 200_000);
+        test_against_reference(12, 1, 0b000100000111, 200_000);
+    }
+
+    #[test]
+    fn test_against_reference_serato_control_cd_1_0_0() {
+        let format = SERATO_CONTROL_CD_1_0_0;
+        test_against_reference(format.size, format.seed, format.taps, 100_000);
+    }
 
     #[test]
     fn test_lookup_table() {
@@ -198,7 +314,7 @@ mod test {
         timecode.process_bit(1);
 
         // At this point, 8 consecutive bits were processed, so bitstream is valid again
-        assert_eq!(timecode.bitstream, 0b11001100);
+        assert_eq!(timecode.state(), 0b11001100);
         assert_eq!(timecode.position(), Some(182));
         assert_eq!(timecode.valid_bits, 8);
 
