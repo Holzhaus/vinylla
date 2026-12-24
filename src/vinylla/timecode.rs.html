@@ -96,7 +96,7 @@
 <a href=#96 id=96 data-nosnippet>96</a>    bitstream::Bitstream, format::TimecodeFormat, pitch::PitchDetector,
 <a href=#97 id=97 data-nosnippet>97</a>    util::ExponentialWeightedMovingAverage,
 <a href=#98 id=98 data-nosnippet>98</a>};
-<a href=#99 id=99 data-nosnippet>99</a><span class="kw">use </span>std::cmp;
+<a href=#99 id=99 data-nosnippet>99</a><span class="kw">use </span>core::cmp;
 <a href=#100 id=100 data-nosnippet>100</a>
 <a href=#101 id=101 data-nosnippet>101</a><span class="attr">#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 <a href=#102 id=102 data-nosnippet>102</a></span><span class="kw">pub enum </span>WaveCycleStatus {
@@ -166,7 +166,7 @@
 <a href=#166 id=166 data-nosnippet>166</a>    </span><span class="kw">pub fn </span>bit_from_sample(<span class="kw-2">&amp;mut </span><span class="self">self</span>, sample: i32) -&gt; bool {
 <a href=#167 id=167 data-nosnippet>167</a>        <span class="kw">let </span>sample = <span class="self">self</span>.ewma.difference_to(sample).abs();
 <a href=#168 id=168 data-nosnippet>168</a>        <span class="self">self</span>.peak_threshold = cmp::max(sample, <span class="self">self</span>.peak_threshold);
-<a href=#169 id=169 data-nosnippet>169</a>        <span class="kw">let </span>threshold = (f64::from(<span class="self">self</span>.peak_threshold) * <span class="number">0.9</span>).trunc() <span class="kw">as </span>i32;
+<a href=#169 id=169 data-nosnippet>169</a>        <span class="kw">let </span>threshold = (f64::from(<span class="self">self</span>.peak_threshold) * <span class="number">0.9</span>) <span class="kw">as </span>i32;
 <a href=#170 id=170 data-nosnippet>170</a>        sample &gt; threshold
 <a href=#171 id=171 data-nosnippet>171</a>    }
 <a href=#172 id=172 data-nosnippet>172</a>}

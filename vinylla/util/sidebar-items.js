@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["ExponentialWeightedMovingAverage"]};
+window.SIDEBAR_ITEMS = {"fn":["sin_cos_of_cycle"],"struct":["ExponentialWeightedMovingAverage"]};
