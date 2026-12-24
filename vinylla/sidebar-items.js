@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["SERATO_CONTROL_CD_1_0_0"],"mod":["bits","bitstream","format","generator","lfsr","pitch","timecode","util","visualizer"],"struct":["Timecode","TimecodeAudioGenerator","Visualizer"]};
+window.SIDEBAR_ITEMS = {"constant":["SERATO_CONTROL_CD_1_0_0"],"mod":["bits","bitstream","format","generator","lfsr","lookup","pitch","timecode","util","visualizer"],"struct":["Timecode","TimecodeAudioGenerator","Visualizer"]};
