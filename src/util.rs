@@ -72,3 +72,56 @@ impl ExponentialWeightedMovingAverage {
         self.last_output
     }
 }
+
+/// Calculate the sine and cosine for a position within a cycle (in range 0.0 − 1.0).
+///
+/// This is equivalent to `(2.0 * PI * cycle_position).sin_cos()`, which is only available in the
+/// standard library. The error is far below the resolution of 16-bit samples.
+pub fn sin_cos_of_cycle(cycle_position: f64) -> (f64, f64) {
+    // Express the angle as the sum of a multiple of 90° and a remainder x between −45° and 45°
+    let quarters = cycle_position * 4.0;
+    let nearest_quarter = (quarters + 0.5) as i32;
+    let x = (quarters - f64::from(nearest_quarter)) * core::f64::consts::FRAC_PI_2;
+
+    // The Taylor series converge quickly for these small angles:
+    //
+    // sin(x) = x − x³/3! + x⁵/5! − …
+    // cos(x) = 1 − x²/2! + x⁴/4! − …
+    //
+    // The nested form avoids calculating powers and factorials. Each divisor is the factor between
+    // two consecutive factorials, e.g., 5!/3! = 4 ⋅ 5 = 20.
+    let square = x * x;
+    let sin = [110.0, 72.0, 42.0, 20.0, 6.0]
+        .iter()
+        .fold(1.0, |sum, divisor| 1.0 - square / divisor * sum)
+        * x;
+    let cos = [132.0, 90.0, 56.0, 30.0, 12.0, 2.0]
+        .iter()
+        .fold(1.0, |sum, divisor| 1.0 - square / divisor * sum);
+
+    // Rotate the result by the multiple of 90°
+    match nearest_quarter % 4 {
+        0 => (sin, cos),
+        1 => (cos, -sin),
+        2 => (-sin, -cos),
+        _ => (-cos, sin),
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::sin_cos_of_cycle;
+    use core::f64::consts::PI;
+
+    #[test]
+    fn test_sin_cos_of_cycle() {
+        const STEPS: u32 = 100_000;
+        for i in 0..=STEPS {
+            let cycle_position = f64::from(i) / f64::from(STEPS);
+            let (sin, cos) = sin_cos_of_cycle(cycle_position);
+            let (expected_sin, expected_cos) = (2.0 * PI * cycle_position).sin_cos();
+            assert!((sin - expected_sin).abs() < 1e-10, "sin: {cycle_position}");
+            assert!((cos - expected_cos).abs() < 1e-10, "cos: {cycle_position}");
+        }
+    }
+}

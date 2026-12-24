@@ -6,18 +6,13 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-//! Reads a Serato Control CD 1.0.0 WAV file and prints the decoded positions.
-//!
-//! The WAV file can be downloaded from:
-//! https://serato.com/controlcd/downloads/zip
+//! Generates the timecode of the Serato Control CD 1.0.0 and writes it to a WAV file.
 //!
 //! You can run this using:
 //!
 //! ```bash
-//! $ cargo run --example serato -- /path/to/Serato\ Control\ CD.wav
+//! $ cargo run --example generate -- /path/to/output.wav
 //! ```
-//!
-//! Note that this will panic when the end of the file is reached.
 
 use hound::{SampleFormat, WavSpec, WavWriter};
 use std::env;

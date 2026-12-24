@@ -8,6 +8,7 @@
 
 use super::format::TimecodeFormat;
 use super::lfsr::FibonacciLfsr;
+use super::util;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TimecodeAudioGenerator {
@@ -53,12 +54,18 @@ impl TimecodeAudioGenerator {
 
     fn scale_sample(sample: f64) -> i16 {
         let sample = sample * (i16::MAX as f64) * 0.5;
-        sample.round().trunc() as i16
+        // Round to the nearest integer, because the cast truncates. The `round()` method is only
+        // available in the standard library.
+        let offset = if sample < 0.0 { -0.5 } else { 0.5 };
+        (sample + offset) as i16
     }
 
-    fn sample_from_cycle(cycle: f64, primary_bit: bool, secondary_bit: bool) -> (f64, f64) {
-        let angle = 2.0 * std::f64::consts::PI * cycle;
-        let (mut primary, mut secondary) = angle.sin_cos();
+    fn sample_from_cycle_position(
+        cycle_position: f64,
+        primary_bit: bool,
+        secondary_bit: bool,
+    ) -> (f64, f64) {
+        let (mut primary, mut secondary) = util::sin_cos_of_cycle(cycle_position);
 
         if !primary_bit {
             primary *= Self::SCALE_FACTOR_ZERO;
@@ -75,7 +82,7 @@ impl TimecodeAudioGenerator {
         let index = f64::from(self.index);
 
         let cycle = (index * self.signal_frequency_hz) / self.sample_rate_hz;
-        let cycle_index = cycle.trunc() as i32;
+        let cycle_index = cycle as i32;
         let cycle_position = cycle - f64::from(cycle_index);
 
         if cycle_index == self.cycle_index && cycle_position >= 0.75 {
@@ -92,7 +99,7 @@ impl TimecodeAudioGenerator {
         };
 
         let (mut primary_sample, mut secondary_sample) =
-            Self::sample_from_cycle(cycle, primary_bit, secondary_bit);
+            Self::sample_from_cycle_position(cycle_position, primary_bit, secondary_bit);
 
         if cycle < 1.0 {
             primary_sample *= cycle;

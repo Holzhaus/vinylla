@@ -49,15 +49,34 @@ jobs:
       - name: Generate Documentation
         run: cargo doc --no-deps --locked --no-default-features --features "${CRATE_FEATURES}"
 
+  no-std:
+    name: Build without standard library
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # This target has no standard library, so the build fails if anything depends on it.
+      TARGET: thumbv7em-none-eabihf
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install target
+        run: rustup target add "${TARGET}"
+      - name: Build Package
+        run: cargo build --locked --target "${TARGET}"
+
   # The matrix jobs are named after the features, so only this job can be a required status check.
   result:
     name: Build and test
-    needs: build
+    needs: [build, no-std]
     if: always()
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Check that all feature combinations succeeded
-        run: test "${RESULT}" = success
+      - name: Check that all builds succeeded
+        run: test "${BUILD_RESULT}" = success && test "${NO_STD_RESULT}" = success
         env:
-          RESULT: ${{ needs.build.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          NO_STD_RESULT: ${{ needs.no-std.result }}
