@@ -27,7 +27,7 @@ use sdl2::{
     video::Window,
 };
 use std::env;
-use vinylla::{Timecode, Visualizer, SERATO_CONTROL_CD_1_0_0};
+use vinylla::{SERATO_CONTROL_CD_1_0_0, Timecode, Visualizer};
 
 const PIXEL_SIZE: usize = 400;
 

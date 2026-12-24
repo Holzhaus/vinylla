@@ -21,7 +21,7 @@
 
 use hound::WavReader;
 use std::env;
-use vinylla::{Timecode, SERATO_CONTROL_CD_1_0_0};
+use vinylla::{SERATO_CONTROL_CD_1_0_0, Timecode};
 
 fn main() {
     let mut args = env::args().skip(1);
